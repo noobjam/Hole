@@ -30,6 +30,7 @@ frames/
 frames_epic/
 frames_interstellar/
 frames_lensing/
+artifacts/
 *.mp4
 *.gif
 *.png

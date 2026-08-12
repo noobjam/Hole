@@ -13,6 +13,10 @@ A high-performance, Python-based physics simulator that visualizes a Kerr (rotat
     -   **Gravitational Redshift**: Light climbing out of the gravity well is redshifted.
 -   **Procedural Skybox**: A grid-based background to visualize spatial curvature and lensing.
 -   **Multi-Core Rendering**: Parallelized rendering pipeline for high-resolution video generation.
+-   **Apple GPU Observatory**: A PyTorch/MPS backend for Apple-silicon Macs.
+-   **Time-Resolved Hotspot**: Retarded emission time reveals gravitational light-travel delays.
+-   **Scientific Layers**: Frequency shift, delay, emission radius, image order, and numerical constraint error.
+-   **Observatory Films**: Cache one geodesic transfer map, then render long H.264 hotspot movies rapidly.
 
 ---
 
@@ -20,13 +24,55 @@ A high-performance, Python-based physics simulator that visualizes a Kerr (rotat
 
 ### 1. Prerequisites
 
-Ensure you have Python 3.8+ installed. Install dependencies:
+Ensure you have Python 3.10+ installed. Install dependencies:
 
 ```bash
-pip install numpy matplotlib opencv-python pillow
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
 ```
 
-### 2. Rendering a Single Image
+### 2. Apple MPS Kerr Observatory
+
+On an Apple-silicon Mac, render the time-resolved observatory directly on the
+Metal GPU:
+
+```bash
+venv/bin/python -m src.process_mps
+```
+
+This produces:
+
+- `kerr_observatory.png`: the spectral beauty render;
+- `kerr_observatory_diagnostics.png`: a six-panel scientific dashboard;
+- `kerr_observatory_layers.npz`: numerical arrays for downstream analysis.
+
+For a faster preview or a different observation time:
+
+```bash
+venv/bin/python -m src.process_mps \
+  --width 320 --height 180 --time 40 \
+  --output artifacts/preview.png
+```
+
+The MPS command fails explicitly if Metal is unavailable. CPU execution is an
+opt-in fallback for development and tests: `--device cpu`.
+
+### 3. Rendering an Observatory Film
+
+The video pipeline traces the stationary Kerr geometry once, caches the
+transfer map, and then re-shades every observation time on MPS. The default is a
+24-second, 24 fps, 1280x720 H.264 film with a live observed-light curve and
+redshift/travel-delay instruments:
+
+```bash
+venv/bin/python -m src.process_mps_video --device mps
+```
+
+Its primary output is `artifacts/kerr_observatory_video.mp4`. To render a new
+timeline without tracing the geodesics again, retain the generated beauty image
+and `.npz` transfer file, then pass `--reuse-transfer`.
+
+### 4. Rendering a Single Image with the Original NumPy Backend
 
 To render a single high-quality frame for preview:
 
@@ -36,7 +82,7 @@ python3 src/process_single.py
 
 This will generate `blackhole_render.png` in the root directory.
 
-### 3. Rendering a Video
+### 5. Rendering a Video with the Original NumPy Backend
 
 To render a full cinematic flyby animation (this uses all available CPU cores):
 
@@ -135,6 +181,10 @@ $$
 -   `src/skybox.py`: Procedural celestial background.
 -   `src/process_single.py`: Script to render a single still image.
 -   `src/process_video.py`: Script to render a full video sequence using multiprocessing.
+-   `src/torch_physics.py`: Kerr equations, adaptive RK45, and ZAMO camera rays in Torch.
+-   `src/mps_renderer.py`: MPS observatory, relativistic transfer, hotspot, and data layers.
+-   `src/process_mps.py`: Command-line entry point for Apple GPU rendering.
+-   `src/process_mps_video.py`: Cached MPS observatory-film and H.264 encoder.
 
 ---
 
